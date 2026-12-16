@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B2B Local Lead Extractor — Sales Intelligence Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              900: '#0f172a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-semibold tracking-tight">B2B Local Business Lead Extractor</h1>
+          <p class="text-xs text-slate-400">Open-Source Google Maps Scraper + Website Email &amp; Social Enricher</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          100% Free &amp; Open-Source Stack
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Extraction Launcher Card -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-base font-semibold text-slate-900">New Lead Extraction</h2>
+          <p class="text-xs text-slate-500">Search public Google Maps listings, enrich emails &amp; social links, and deduplicate into SQLite.</p>
+        </div>
+      </div>
+
+      <form id="extractForm" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+        <div class="md:col-span-4">
+          <label for="keywordInput" class="block text-xs font-medium text-slate-700 mb-1">Business Keyword / Niche</label>
+          <input
+            id="keywordInput"
+            type="text"
+            required
+            placeholder="e.g., Digital Marketing Agency, Dentist, CA Firm"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          />
+        </div>
+
+        <div class="md:col-span-4">
+          <label for="cityInput" class="block text-xs font-medium text-slate-700 mb-1">City / Location</label>
+          <input
+            id="cityInput"
+            type="text"
+            required
+            placeholder="e.g., Bengaluru, Mumbai, Austin"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          />
+        </div>
+
+        <div class="md:col-span-2">
+          <label for="limitSelect" class="block text-xs font-medium text-slate-700 mb-1">Max Leads</label>
+          <select
+            id="limitSelect"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          >
+            <option value="10">10 leads</option>
+            <option value="20" selected>20 leads</option>
+            <option value="40">40 leads</option>
+            <option value="60">60 leads</option>
+            <option value="100">100 leads</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-2">
+          <button
+            id="startBtn"
+            type="submit"
+            class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-medium text-sm px-4 py-2.5 shadow-sm transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <span id="startBtnText">Start Extraction</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Live Job Progress Banner -->
+    <section id="jobBanner" class="hidden rounded-2xl border p-4 shadow-sm transition-all">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2.5">
+          <span id="jobStatusBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wide"></span>
+          <span id="jobTitleText" class="text-sm font-medium text-slate-900"></span>
+        </div>
+        <div class="flex items-center gap-3 text-xs text-slate-600">
+          <span id="jobLeadsCount" class="font-medium"></span>
+          <span id="jobPercentText" class="font-semibold text-slate-900">0%</span>
+          <button id="dismissBannerBtn" type="button" class="text-slate-400 hover:text-slate-600" title="Dismiss">&times;</button>
+        </div>
+      </div>
+      <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+        <div id="jobProgressBar" class="bg-blue-600 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+      </div>
+      <p id="jobErrorText" class="hidden mt-2 text-xs text-red-700 font-medium"></p>
+    </section>
+
+    <!-- KPI Summary Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-white rounded-xl border border-slate-200 p-4">
+        <p class="text-xs text-slate-500 font-medium">Matching Leads</p>
+        <p id="statTotal" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4">
+        <p class="text-xs text-slate-500 font-medium">Verified Emails Found</p>
+        <p id="statEmails" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4">
+        <p class="text-xs text-slate-500 font-medium">Active Websites</p>
+        <p id="statWebsites" class="text-2xl font-bold text-blue-600 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4">
+        <p class="text-xs text-slate-500 font-medium">Average Rating</p>
+        <p id="statRating" class="text-2xl font-bold text-amber-600 mt-1">—</p>
+      </div>
+    </section>
+
+    <!-- Search History Panel -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900">Recent Search History</h2>
+          <p class="text-xs text-slate-500">Click any past search to quickly filter matching leads below.</p>
+        </div>
+        <button
+          id="refreshHistoryBtn"
+          type="button"
+          class="text-xs font-medium text-blue-600 hover:text-blue-800 cursor-pointer"
+        >
+          Refresh
+        </button>
+      </div>
+      <div id="historyList" class="flex flex-wrap gap-2">
+        <span class="text-xs text-slate-400">Loading history...</span>
+      </div>
+    </section>
+
+    <!-- Filter & Export Bar -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 flex-1">
+          <div>
+            <label for="filterSearch" class="block text-xs font-medium text-slate-600 mb-1">Keyword Search</label>
+            <input
+              id="filterSearch"
+              type="text"
+              placeholder="Name, email, address, phone..."
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          <div>
+            <label for="filterCity" class="block text-xs font-medium text-slate-600 mb-1">City</label>
+            <select
+              id="filterCity"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">All Cities</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="filterCategory" class="block text-xs font-medium text-slate-600 mb-1">Category</label>
+            <select
+              id="filterCategory"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">All Categories</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="filterRating" class="block text-xs font-medium text-slate-600 mb-1">Minimum Rating</label>
+            <select
+              id="filterRating"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">All Ratings</option>
+              <option value="3.5">3.5+ Stars</option>
+              <option value="4.0">4.0+ Stars</option>
+              <option value="4.5">4.5+ Stars</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="resetFiltersBtn"
+            type="button"
+            class="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium px-3 py-2.5 transition cursor-pointer"
+          >
+            Reset
+          </button>
+          <button
+            id="exportCsvBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium px-3.5 py-2.5 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+            </svg>
+            Download CSV
+          </button>
+          <button
+            id="exportXlsxBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-3.5 py-2.5 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+            </svg>
+            Download Excel (.xlsx)
+          </button>
+        </div>
+      </div>
+
+      <!-- Leads Data Table -->
+      <div class="overflow-x-auto border border-slate-200 rounded-xl">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-slate-50 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">
+            <tr>
+              <th class="px-4 py-3">Business</th>
+              <th class="px-4 py-3">Category</th>
+              <th class="px-4 py-3">Address</th>
+              <th class="px-4 py-3">Phone</th>
+              <th class="px-4 py-3">Email</th>
+              <th class="px-4 py-3">Web &amp; Socials</th>
+              <th class="px-4 py-3">Rating</th>
+              <th class="px-4 py-3">Source</th>
+              <th class="px-4 py-3">Last Checked</th>
+            </tr>
+          </thead>
+          <tbody id="leadsTableBody" class="divide-y divide-slate-100 bg-white">
+            <tr>
+              <td colspan="9" class="px-4 py-10 text-center text-slate-400 text-sm">
+                Loading leads...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let activePollTimer = null;
+    let searchDebounceTimer = null;
+
+    const elements = {
+      extractForm: document.getElementById('extractForm'),
+      keywordInput: document.getElementById('keywordInput'),
+      cityInput: document.getElementById('cityInput'),
+      limitSelect: document.getElementById('limitSelect'),
+      startBtn: document.getElementById('startBtn'),
+      startBtnText: document.getElementById('startBtnText'),
+
+      jobBanner: document.getElementById('jobBanner'),
+      jobStatusBadge: document.getElementById('jobStatusBadge'),
+      jobTitleText: document.getElementById('jobTitleText'),
+      jobLeadsCount: document.getElementById('jobLeadsCount'),
+      jobPercentText: document.getElementById('jobPercentText'),
+      jobProgressBar: document.getElementById('jobProgressBar'),
+      jobErrorText: document.getElementById('jobErrorText'),
+      dismissBannerBtn: document.getElementById('dismissBannerBtn'),
+
+      statTotal: document.getElementById('statTotal'),
+      statEmails: document.getElementById('statEmails'),
+      statWebsites: document.getElementById('statWebsites'),
+      statRating: document.getElementById('statRating'),
+
+      historyList: document.getElementById('historyList'),
+      refreshHistoryBtn: document.getElementById('refreshHistoryBtn'),
+
+      filterSearch: document.getElementById('filterSearch'),
+      filterCity: document.getElementById('filterCity'),
+      filterCategory: document.getElementById('filterCategory'),
+      filterRating: document.getElementById('filterRating'),
+      resetFiltersBtn: document.getElementById('resetFiltersBtn'),
+      exportCsvBtn: document.getElementById('exportCsvBtn'),
+      exportXlsxBtn: document.getElementById('exportXlsxBtn'),
+      leadsTableBody: document.getElementById('leadsTableBody'),
+    };
+
+    function escapeHtml(value) {
+      if (value === null || value === undefined) return '';
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeHttpUrl(url) {
+      if (!url) return null;
+      const trimmed = String(url).trim();
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      return null;
+    }
+
+    function formatFreshness(isoString) {
+      if (!isoString) return { label: '—', title: '', stale: false };
+      const date = new Date(isoString);
+      if (Number.isNaN(date.getTime())) return { label: escapeHtml(isoString), title: isoString, stale: false };
+
+      const diffMs = Date.now() - date.getTime();
+      const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      let label;
+      if (diffDays <= 0) label = 'Today';
+      else if (diffDays === 1) label = '1d ago';
+      else label = `${diffDays}d ago`;
+
+      return {
+        label,
+        title: date.toUTCString(),
+        stale: diffDays > 30,
+      };
+    }
+
+    function buildFilterParams() {
+      const params = new URLSearchParams();
+      const city = elements.filterCity.value.trim();
+      const category = elements.filterCategory.value.trim();
+      const minRating = elements.filterRating.value.trim();
+      const search = elements.filterSearch.value.trim();
+
+      if (city) params.set('city', city);
+      if (category) params.set('category', category);
+      if (minRating) params.set('min_rating', minRating);
+      if (search) params.set('search', search);
+      return params;
+    }
+
+    function updateFilterDropdown(selectEl, items, defaultLabel) {
+      const currentVal = selectEl.value;
+      const optionsHtml = [`<option value="">${escapeHtml(defaultLabel)}</option>`];
+      for (const item of items) {
+        const selected = item === currentVal ? ' selected' : '';
+        optionsHtml.push(`<option value="${escapeHtml(item)}"${selected}>${escapeHtml(item)}</option>`);
+      }
+      selectEl.innerHTML = optionsHtml.join('');
+    }
+
+    function renderStats(leads) {
+      const total = leads.length;
+      const withEmail = leads.filter((l) => l.email && l.email.trim()).length;
+      const withWebsite = leads.filter((l) => l.website && l.website.trim()).length;
+      const rated = leads.filter((l) => typeof l.rating === 'number' && !Number.isNaN(l.rating));
+      const avgRating = rated.length
+        ? (rated.reduce((acc, l) => acc + l.rating, 0) / rated.length).toFixed(1)
+        : '—';
+
+      elements.statTotal.textContent = total;
+      elements.statEmails.textContent = withEmail;
+      elements.statWebsites.textContent = withWebsite;
+      elements.statRating.textContent = avgRating === '—' ? '—' : `${avgRating} ★`;
+    }
+
+    function renderSocialAndWebIcons(lead) {
+      const icons = [];
+      const webUrl = safeHttpUrl(lead.website);
+      if (webUrl) {
+        icons.push(`
+          <a href="${escapeHtml(webUrl)}" target="_blank" rel="noopener noreferrer" title="Website: ${escapeHtml(webUrl)}"
+             class="p-1.5 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-700 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20"/>
+            </svg>
+          </a>
+        `);
+      }
+
+      const liUrl = safeHttpUrl(lead.linkedin);
+      if (liUrl) {
+        icons.push(`
+          <a href="${escapeHtml(liUrl)}" target="_blank" rel="noopener noreferrer" title="LinkedIn"
+             class="p-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 transition font-bold text-xs leading-none flex items-center justify-center w-7 h-7">
+            in
+          </a>
+        `);
+      }
+
+      const igUrl = safeHttpUrl(lead.instagram);
+      if (igUrl) {
+        icons.push(`
+          <a href="${escapeHtml(igUrl)}" target="_blank" rel="noopener noreferrer" title="Instagram"
+             class="p-1.5 rounded-lg bg-pink-50 hover:bg-pink-100 text-pink-600 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/>
+            </svg>
+          </a>
+        `);
+      }
+
+      const fbUrl = safeHttpUrl(lead.facebook);
+      if (fbUrl) {
+        icons.push(`
+          <a href="${escapeHtml(fbUrl)}" target="_blank" rel="noopener noreferrer" title="Facebook"
+             class="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition font-bold text-xs leading-none flex items-center justify-center w-7 h-7">
+            f
+          </a>
+        `);
+      }
+
+      const twUrl = safeHttpUrl(lead.twitter);
+      if (twUrl) {
+        icons.push(`
+          <a href="${escapeHtml(twUrl)}" target="_blank" rel="noopener noreferrer" title="X / Twitter"
+             class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 transition font-bold text-xs leading-none flex items-center justify-center w-7 h-7">
+            𝕏
+          </a>
+        `);
+      }
+
+      if (!icons.length) {
+        return '<span class="text-xs text-slate-400">—</span>';
+      }
+      return `<div class="flex items-center gap-1.5 flex-wrap">${icons.join('')}</div>`;
+    }
+
+    function renderLeadsTable(leads) {
+      if (!leads.length) {
+        elements.leadsTableBody.innerHTML = `
+          <tr>
+            <td colspan="9" class="px-4 py-12 text-center text-slate-500 text-sm">
+              No leads match your current filters. Start a new extraction above or reset filters.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      elements.leadsTableBody.innerHTML = leads.map((lead) => {
+        const gmbUrl = safeHttpUrl(lead.gmb_link);
+        const nameHtml = gmbUrl
+          ? `<a href="${escapeHtml(gmbUrl)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-slate-900 hover:text-blue-600 transition">${escapeHtml(lead.business_name)}</a>`
+          : `<span class="font-semibold text-slate-900">${escapeHtml(lead.business_name)}</span>`;
+
+        const categoryHtml = lead.category
+          ? `<span class="inline-flex px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-medium">${escapeHtml(lead.category)}</span>`
+          : '<span class="text-xs text-slate-400">—</span>';
+
+        const addressText = [lead.address, lead.city].filter(Boolean).join(', ');
+        const addressHtml = addressText
+          ? `<span class="text-xs text-slate-600 line-clamp-2 max-w-xs">${escapeHtml(addressText)}</span>`
+          : '<span class="text-xs text-slate-400">—</span>';
+
+        const phoneHtml = lead.phone
+          ? `<a href="tel:${escapeHtml(lead.phone)}" class="text-xs font-medium text-slate-800 hover:text-blue-600 whitespace-nowrap">${escapeHtml(lead.phone)}</a>`
+          : '<span class="text-xs text-slate-400">—</span>';
+
+        const emailList = lead.email
+          ? lead.email.split(',').map((e) => e.trim()).filter(Boolean)
+          : [];
+        const emailHtml = emailList.length
+          ? `<div class="flex flex-col gap-0.5">${emailList.map((e) => `<a href="mailto:${escapeHtml(e)}" class="text-xs font-medium text-emerald-700 hover:underline break-all">${escapeHtml(e)}</a>`).join('')}</div>`
+          : '<span class="text-xs text-slate-400">—</span>';
+
+        let ratingHtml = '<span class="text-xs text-slate-400">—</span>';
+        if (typeof lead.rating === 'number') {
+          const badgeColor = lead.rating >= 4.5
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : lead.rating >= 4.0
+              ? 'bg-amber-50 text-amber-700 border-amber-200'
+              : 'bg-slate-100 text-slate-700 border-slate-200';
+          const reviewsText = lead.reviews_count ? ` (${lead.reviews_count})` : '';
+          ratingHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${badgeColor} whitespace-nowrap">${lead.rating.toFixed(1)} ★${escapeHtml(reviewsText)}</span>`;
+        }
+
+        const sourceHtml = `<span class="inline-flex px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-xs font-medium whitespace-nowrap">${escapeHtml(lead.source || 'Google Maps')}</span>`;
+
+        const freshness = formatFreshness(lead.last_checked_at);
+        const freshnessClass = freshness.stale
+          ? 'bg-amber-50 text-amber-700 border-amber-200'
+          : 'bg-slate-50 text-slate-600 border-slate-200';
+        const freshnessHtml = `<span title="${escapeHtml(freshness.title)}" class="inline-flex px-2 py-0.5 rounded-md border text-xs whitespace-nowrap ${freshnessClass}">${escapeHtml(freshness.label)}</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="px-4 py-3 align-top min-w-[180px]">${nameHtml}</td>
+            <td class="px-4 py-3 align-top">${categoryHtml}</td>
+            <td class="px-4 py-3 align-top min-w-[180px]">${addressHtml}</td>
+            <td class="px-4 py-3 align-top">${phoneHtml}</td>
+            <td class="px-4 py-3 align-top min-w-[160px]">${emailHtml}</td>
+            <td class="px-4 py-3 align-top">${renderSocialAndWebIcons(lead)}</td>
+            <td class="px-4 py-3 align-top">${ratingHtml}</td>
+            <td class="px-4 py-3 align-top">${sourceHtml}</td>
+            <td class="px-4 py-3 align-top">${freshnessHtml}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function loadLeads() {
+      const params = buildFilterParams();
+      try {
+        const res = await fetch(`/api/leads?${params.toString()}`);
+        if (!res.ok) throw new Error('Failed to load leads');
+        const data = await res.json();
+        const leads = data.leads || [];
+        renderStats(leads);
+        renderLeadsTable(leads);
+        if (data.filters) {
+          updateFilterDropdown(elements.filterCity, data.filters.cities || [], 'All Cities');
+          updateFilterDropdown(elements.filterCategory, data.filters.categories || [], 'All Categories');
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function loadHistory() {
+      try {
+        const res = await fetch('/api/history?limit=15');
+        if (!res.ok) throw new Error('Failed to load history');
+        const data = await res.json();
+        const history = data.history || [];
+
+        if (!history.length) {
+          elements.historyList.innerHTML = '<span class="text-xs text-slate-400">No extractions yet. Run your first search above!</span>';
+          return;
+        }
+
+        elements.historyList.innerHTML = history.map((job) => {
+          const statusDot = job.status === 'completed'
+            ? 'bg-emerald-500'
+            : job.status === 'failed'
+              ? 'bg-red-500'
+              : 'bg-blue-500 animate-pulse';
+          return `
+            <button
+              type="button"
+              data-city="${escapeHtml(job.city)}"
+              data-keyword="${escapeHtml(job.keyword)}"
+              class="history-chip inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 text-xs transition cursor-pointer"
+              title="Click to filter leads for ${escapeHtml(job.keyword)} in ${escapeHtml(job.city)}"
+            >
+              <span class="w-2 h-2 rounded-full ${statusDot}"></span>
+              <span class="font-medium text-slate-800">${escapeHtml(job.keyword)}</span>
+              <span class="text-slate-400">in</span>
+              <span class="font-medium text-slate-700">${escapeHtml(job.city)}</span>
+              <span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600 font-semibold">${job.total_leads ?? 0}</span>
+            </button>
+          `;
+        }).join('');
+
+        document.querySelectorAll('.history-chip').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const city = btn.getAttribute('data-city') || '';
+            const keyword = btn.getAttribute('data-keyword') || '';
+            // Ensure city option exists before selecting
+            if (city && !Array.from(elements.filterCity.options).some((o) => o.value === city)) {
+              const opt = document.createElement('option');
+              opt.value = city;
+              opt.textContent = city;
+              elements.filterCity.appendChild(opt);
+            }
+            elements.filterCity.value = city;
+            elements.filterCategory.value = '';
+            elements.filterSearch.value = keyword;
+            loadLeads();
+          });
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function updateJobBanner(job) {
+      elements.jobBanner.classList.remove('hidden', 'bg-blue-50', 'border-blue-200', 'bg-emerald-50', 'border-emerald-200', 'bg-red-50', 'border-red-200');
+      elements.jobErrorText.classList.add('hidden');
+
+      const status = job.status || 'queued';
+      const pct = Math.min(100, Math.max(0, job.progress || 0));
+
+      elements.jobTitleText.textContent = `Extracting "${job.keyword}" in ${job.city} (max ${job.limit_count})`;
+      elements.jobLeadsCount.textContent = `${job.total_leads || 0} leads found`;
+      elements.jobPercentText.textContent = `${pct}%`;
+      elements.jobProgressBar.style.width = `${pct}%`;
+      elements.jobStatusBadge.textContent = status;
+
+      if (status === 'completed') {
+        elements.jobBanner.classList.add('bg-emerald-50', 'border-emerald-200');
+        elements.jobStatusBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wide bg-emerald-100 text-emerald-800';
+        elements.jobProgressBar.className = 'bg-emerald-600 h-2 rounded-full transition-all duration-500';
+      } else if (status === 'failed') {
+        elements.jobBanner.classList.add('bg-red-50', 'border-red-200');
+        elements.jobStatusBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wide bg-red-100 text-red-800';
+        elements.jobProgressBar.className = 'bg-red-600 h-2 rounded-full transition-all duration-500';
+        if (job.error_message) {
+          elements.jobErrorText.textContent = `Error: ${job.error_message}`;
+          elements.jobErrorText.classList.remove('hidden');
+        }
+      } else {
+        elements.jobBanner.classList.add('bg-blue-50', 'border-blue-200');
+        elements.jobStatusBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wide bg-blue-100 text-blue-800';
+        elements.jobProgressBar.className = 'bg-blue-600 h-2 rounded-full transition-all duration-500';
+      }
+    }
+
+    function startPollingJob(jobId) {
+      if (activePollTimer) clearInterval(activePollTimer);
+
+      const pollOnce = async () => {
+        try {
+          const res = await fetch(`/api/jobs/${encodeURIComponent(jobId)}`);
+          if (!res.ok) return;
+          const job = await res.json();
+          updateJobBanner(job);
+
+          if (job.status === 'completed' || job.status === 'failed') {
+            clearInterval(activePollTimer);
+            activePollTimer = null;
+            elements.startBtn.disabled = false;
+            elements.startBtnText.textContent = 'Start Extraction';
+            await Promise.all([loadLeads(), loadHistory()]);
+          }
+        } catch (err) {
+          console.error('Polling error:', err);
+        }
+      };
+
+      pollOnce();
+      activePollTimer = setInterval(pollOnce, 2500);
+    }
+
+    elements.extractForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const keyword = elements.keywordInput.value.trim();
+      const city = elements.cityInput.value.trim();
+      const limit = parseInt(elements.limitSelect.value, 10) || 20;
+
+      if (!keyword || !city) return;
+
+      elements.startBtn.disabled = true;
+      elements.startBtnText.textContent = 'Starting...';
+
+      try {
+        const res = await fetch('/api/extract', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ keyword, city, limit }),
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.detail || 'Failed to queue extraction job');
+        }
+
+        const job = await res.json();
+        updateJobBanner(job);
+        elements.startBtnText.textContent = 'Running...';
+        startPollingJob(job.job_id);
+        loadHistory();
+      } catch (err) {
+        alert(err.message);
+        elements.startBtn.disabled = false;
+        elements.startBtnText.textContent = 'Start Extraction';
+      }
+    });
+
+    elements.dismissBannerBtn.addEventListener('click', () => {
+      elements.jobBanner.classList.add('hidden');
+    });
+
+    elements.refreshHistoryBtn.addEventListener('click', loadHistory);
+
+    [elements.filterCity, elements.filterCategory, elements.filterRating].forEach((el) => {
+      el.addEventListener('change', loadLeads);
+    });
+
+    elements.filterSearch.addEventListener('input', () => {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(loadLeads, 250);
+    });
+
+    elements.resetFiltersBtn.addEventListener('click', () => {
+      elements.filterSearch.value = '';
+      elements.filterCity.value = '';
+      elements.filterCategory.value = '';
+      elements.filterRating.value = '';
+      loadLeads();
+    });
+
+    function triggerExport(format) {
+      const params = buildFilterParams();
+      params.set('format', format);
+      window.location.href = `/api/export?${params.toString()}`;
+    }
+
+    elements.exportCsvBtn.addEventListener('click', () => triggerExport('csv'));
+    elements.exportXlsxBtn.addEventListener('click', () => triggerExport('xlsx'));
+
+    // Initial dashboard load
+    Promise.all([loadLeads(), loadHistory()]);
+  </script>
+</body>
+</html>

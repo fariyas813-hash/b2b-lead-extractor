@@ -1,0 +1,20 @@
+services:
+  lead-extractor:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: b2b-lead-extractor
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./leads_platform.db:/app/leads_platform.db
+      - ./exports:/app/exports
+      - ./logs:/app/logs
+    shm_size: "1gb"
+    restart: unless-stopped
+    environment:
+      - AWS_S3_BUCKET=${AWS_S3_BUCKET:-}
+      - AWS_S3_PREFIX=${AWS_S3_PREFIX:-exports}
+      - DB_PATH=/app/leads_platform.db
+      - EXPORTS_DIR=/app/exports
+      - LOGS_DIR=/app/logs

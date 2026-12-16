@@ -1,0 +1,20 @@
+[Unit]
+Description=B2B Local Business Lead Extractor (FastAPI + Playwright)
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/b2b-lead-extractor
+Environment="PATH=/home/ubuntu/b2b-lead-extractor/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+# Optional: set AWS_S3_BUCKET if syncing exports to S3 via EC2 IAM Role
+# Environment="AWS_S3_BUCKET=your-b2b-leads-bucket"
+ExecStart=/home/ubuntu/b2b-lead-extractor/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=5
+StandardOutput=append:/home/ubuntu/b2b-lead-extractor/logs/service.log
+StandardError=append:/home/ubuntu/b2b-lead-extractor/logs/service.log
+
+[Install]
+WantedBy=multi-user.target
