@@ -36,6 +36,7 @@ b2b-lead-extractor/
 ├── deploy/
 │   ├── lead-extractor.service       # Ubuntu systemd unit file
 │   ├── nginx-lead-extractor.conf    # Nginx reverse proxy config with gzip & 300s timeouts
+│   ├── setup_al2023.sh              # Amazon Linux 2023 EC2 bootstrap (2GB swap, Docker, Nginx, cron)
 │   └── setup_ec2.sh                 # Ubuntu 24.04 EC2 bootstrap (2GB swap, Nginx, weekly cron)
 ├── static/
 │   └── index.html           # Sales Team Dashboard UI
@@ -143,6 +144,43 @@ python app/refresh_stale.py --days 30
    sudo systemctl enable lead-extractor
    sudo systemctl start lead-extractor
    sudo systemctl status lead-extractor
+   ```
+
+---
+
+## Amazon Linux 2023 (AL2023) EC2 Deployment
+
+### Prerequisites
+- Launch an **Amazon Linux 2023** EC2 instance (`t3.small` or `t2.medium` recommended).
+- Open Security Group inbound ports **22 (SSH)** and **80 (HTTP)**.
+- Connect via SSH as `ec2-user` and clone/upload this repository to `/home/ec2-user/b2b-lead-extractor`:
+  ```bash
+  sudo dnf install -y git
+  git clone <your-repo-url> /home/ec2-user/b2b-lead-extractor
+  cd /home/ec2-user/b2b-lead-extractor
+  ```
+
+### Automated Setup (Docker Compose + Nginx + 2GB Swap + Weekly Cron)
+
+1. **Run the Amazon Linux 2023 bootstrap script**:
+   ```bash
+   chmod +x deploy/setup_al2023.sh
+   ./deploy/setup_al2023.sh
+   ```
+   This script creates a 2GB `/swapfile`, installs `git`, `nginx`, `docker`, `cronie`, and the Docker Compose v2 plugin via `sudo dnf`, configures `/etc/nginx/conf.d/lead-extractor.conf` (disabling the conflicting default port-80 server block in `/etc/nginx/nginx.conf` if present), enables `docker`, `crond`, and `nginx`, and registers the weekly Sunday `02:00 UTC` cron job (`docker compose exec -T lead-extractor python app/refresh_stale.py`).
+
+2. **Activate `docker` group membership and launch the container**:
+   ```bash
+   newgrp docker
+   cd /home/ec2-user/b2b-lead-extractor
+   AWS_S3_BUCKET=your-leads-bucket docker compose up -d --build
+   ```
+   *(Omit `AWS_S3_BUCKET=...` if you are not syncing exports to S3.)*
+
+3. **Verify the deployment**:
+   ```bash
+   docker compose ps
+   curl -I http://127.0.0.1/
    ```
 
 ---
