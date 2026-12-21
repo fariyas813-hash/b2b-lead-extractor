@@ -193,7 +193,7 @@ def _write_excel_with_formatting(df: pd.DataFrame, output_path: Path) -> None:
             max_len = len(str(col_name))
             for val in df[col_name].astype(str):
                 if val and val != "nan":
-                    max_len = max(max_len, len(val))
+                   max_len = max(max_len, len(str(val)))
             adjusted_width = min(max(max_len + 4, 14), 52)
             worksheet.column_dimensions[get_column_letter(col_idx)].width = adjusted_width
 
